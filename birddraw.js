@@ -1765,10 +1765,7 @@ function crest_shape(style,hc,HR,hp,cl){
 function face_predicate(arg,hc,HR,E,ER,bbase){
   let fs = [];
   let ex = E[0], ey = E[1];
-  if (arg.face_cap){
-    let gap = arg.face_supercilium ? HR*0.2 : 0;
-    fs.push((x,y)=>y < ey - ER*1.3 - gap + (x-ex)*0.12);
-  }
+  // face_cap is not a hatch stamp: it selects a shaped head top in head_variety
   if (arg.face_eyestripe){
     fs.push((x,y)=>Math.abs(y-(ey+(x-ex)*0.12)) < ER*0.6 && x > bbase[0]-2 && x < hc[0]+HR*0.9);
   }
@@ -1788,12 +1785,7 @@ function face_predicate(arg,hc,HR,E,ER,bbase){
   if (arg.face_lores){
     fs.push((x,y)=>pt_seg_dist([x,y],E,bbase) < ER*lerp(1.1,0.75,clamp((ex-x)/(ex-bbase[0]),0,1)));
   }
-  if (arg.face_crown){
-    fs.push((x,y)=>{
-      let yl = ey - ER*1.5 + (x-ex)*0.12;
-      return y < yl && y > yl - HR*0.24 && x > bbase[0];
-    });
-  }
+  // face_crown is not a hatch band: it selects a shaped head top in head_variety
   if (arg.face_collar){
     fs.push((x,y)=>{
       let yc = hc[1] + HR*0.62 - (x-hc[0])*0.25;
@@ -1891,7 +1883,14 @@ function head_parts(arg,hc,HR,body_world){
     drift: 0,
     keep: (x,y)=>arg.plumage_detail*(x > hc[0] ? 0.35 : 0.1),
   }));
-  face_ink.push(...shade_shape(hp,4,2,HR*0.35).filter(l=>rand()<0.55));
+  // terminator only below the forehead — never randomly hatch the crown;
+  // the crown silhouette comes from head_shape (round/flat/peaked/domed/sleek/blocky)
+  let term = shade_shape(hp,4,2,HR*0.35).filter(l=>rand()<0.55);
+  let crown_y = E[1] - ER*0.15;
+  for (let i = 0; i < term.length; i++){
+    let p = term[i][term[i].length>>1] || term[i][0];
+    if (p && p[1] > crown_y) face_ink.push(term[i]);
+  }
   let eye_hole = ellipse_poly(E[0],E[1],ER*1.6,ER*1.6,28);
   face_ink = clip_multi(face_ink,eye_hole).false;
   for (let i = 0; i < bk.masks.length; i++) face_ink = clip_multi(face_ink,bk.masks[i]).false;
@@ -2510,7 +2509,14 @@ function head_variety(arg,name){
     for (let i = 0; i < ks.length; i++){ u -= o[ks[i]]; if (u < 0) return ks[i]; }
     return ks[0];
   };
-  arg.head_shape = pick(hv.shape);
+  // Cap/crown marks → shaped head top (never a bald round skull filled with hatch)
+  let shapes = hv.shape;
+  if (arg.face_cap || arg.face_crown){
+    let tops = {};
+    for (let k in shapes) if (k != 'round') tops[k] = shapes[k];
+    if (Object.keys(tops).length) shapes = tops;
+  }
+  arg.head_shape = pick(shapes);
   let cs = pick(hv.crest);
   if (hr() < hv.crest_add) arg.crest = 1;
   arg.crest_style = arg.crest ? cs : 'fan';
