@@ -1759,6 +1759,122 @@ function crest_shape(style,hc,HR,hp,cl){
     }
     return {lines, masks, poly:masks[0], base:at(PI*1.92)};
   }
+  // Preview-only dreadlock candidates (dreads_a..d); pick one, rename to 'dreads', drop the rest.
+  let dread_sausage = (spine,w)=>{
+    let L = [], R = [];
+    for (let i = 0; i < spine.length; i++){
+      let i0 = Math.max(0,i-1), i1 = Math.min(spine.length-1,i+1);
+      let dx = spine[i1][0]-spine[i0][0], dy = spine[i1][1]-spine[i0][1];
+      let l = Math.hypot(dx,dy)||1, nx = -dy/l, ny = dx/l;
+      let ww = w*(0.55+0.45*Math.sin(PI*i/(spine.length-1||1)));
+      L.push([spine[i][0]+nx*ww, spine[i][1]+ny*ww]);
+      R.push([spine[i][0]-nx*ww, spine[i][1]-ny*ww]);
+    }
+    return L.concat(R.reverse());
+  };
+  if (style == 'dreads_a'){
+    // A: wire locks — thin spines + twist ticks
+    let m = 9, occ = new Occluder();
+    for (let i = 0; i < m; i++){
+      let t = (i+0.5)/m;
+      let P0 = at(lerp(PI*1.38,PI*2.02,t),0.06);
+      let L = cl*(0.75+rand()*0.5);
+      let curl = (rand()-0.5)*0.5;
+      let rise = (1-t)*cl*0.4;
+      let P1 = [P0[0]+L*(1.15-0.35*t), P0[1]-rise+L*(0.5+0.55*t)];
+      let C = [(P0[0]+P1[0])/2+curl*cl, (P0[1]+P1[1])/2+(rand()-0.5)*cl*0.15];
+      let spine = qbez(P0,C,P1,14);
+      let bundle = [spine];
+      for (let k = 2; k < spine.length-2; k += 2){
+        if (rand() > 0.5) continue;
+        let dx = spine[k+1][0]-spine[k-1][0], dy = spine[k+1][1]-spine[k-1][1];
+        let l = Math.hypot(dx,dy)||1, nx = -dy/l, ny = dx/l, w = HR*0.045;
+        bundle.push([[spine[k][0]-nx*w,spine[k][1]-ny*w],[spine[k][0]+nx*w,spine[k][1]+ny*w]]);
+      }
+      let mask = dread_sausage(spine,HR*0.05);
+      lines.push(...occ.clip(bundle));
+      occ.add(mask); masks.push(mask);
+    }
+    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
+  }
+  if (style == 'dreads_b'){
+    // B: rope feathers — narrow barbed feathers as locks
+    let m = 8, occ = new Occluder();
+    for (let i = 0; i < m; i++){
+      let t = i/(m-1);
+      let a = lerp(PI*1.36,PI*2.05,t*t*0.35+t*0.65);
+      let P0 = at(a,0.08);
+      let L = cl*(0.9+rand()*0.35+(1-t)*0.2);
+      let hang = 0.45+0.6*t;
+      let P1 = [P0[0]+L*(1.25-0.4*t), P0[1]+L*hang-(1-t)*cl*0.45];
+      let W = HR*(0.05+rand()*0.025);
+      let f = feather(P0,P1,W,{tip:'round', bend:(rand()-0.4)*0.35, asym:0.5, n:12, barbs:0.55, rachis:true, dark:rand()<0.4, dark_len:0.85, dark_w:0.65, dark_step:2});
+      lines.push(...occ.clip(f.lines));
+      occ.add(f.poly); masks.push(f.poly);
+    }
+    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
+  }
+  if (style == 'dreads_c'){
+    // C: helix wrap — spine + oscillating edge pair
+    let m = 7, occ = new Occluder();
+    for (let i = 0; i < m; i++){
+      let t = (i+0.5)/m;
+      let P0 = at(lerp(PI*1.38,PI*2.02,t),0.07);
+      let L = cl*(0.85+rand()*0.45);
+      let curl = (rand()-0.5)*0.35;
+      let P1 = [P0[0]+L*(1.2-0.3*t), P0[1]-(1-t)*cl*0.35+L*(0.55+0.5*t)];
+      let C = [(P0[0]+P1[0])/2+curl*cl, (P0[1]+P1[1])/2];
+      let spine = qbez(P0,C,P1,16);
+      let freq = 2.2+rand()*1.2, ph = rand()*PI*2, w0 = HR*(0.055+rand()*0.02);
+      let left = [], right = [], bundle = [spine];
+      for (let k = 0; k < spine.length; k++){
+        let s = k/(spine.length-1||1);
+        let i0 = Math.max(0,k-1), i1 = Math.min(spine.length-1,k+1);
+        let dx = spine[i1][0]-spine[i0][0], dy = spine[i1][1]-spine[i0][1];
+        let l = Math.hypot(dx,dy)||1, nx = -dy/l, ny = dx/l;
+        let ww = w0*(0.5+0.5*Math.sin(PI*s))*(0.65+0.35*Math.sin(s*freq*PI*2+ph));
+        left.push([spine[k][0]+nx*ww, spine[k][1]+ny*ww]);
+        right.push([spine[k][0]-nx*ww, spine[k][1]-ny*ww]);
+        if (k > 1 && k < spine.length-2 && k%2 == 0 && rand() < 0.7){
+          bundle.push([left[left.length-1], right[right.length-1]]);
+        }
+      }
+      bundle.push(left, right);
+      let mask = left.concat(right.slice().reverse());
+      lines.push(...occ.clip(bundle));
+      occ.add(mask); masks.push(mask);
+    }
+    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
+  }
+  if (style == 'dreads_d'){
+    // D: crown cascade — short crown spikes + long hanging locks
+    let occ = new Occluder();
+    for (let i = 0; i < 5; i++){
+      let t = (i+0.5)/5;
+      let P0 = at(lerp(PI*1.35,PI*1.68,t),0.05);
+      let len = cl*(0.22+rand()*0.12);
+      let nx = P0[0]-hc[0], ny = P0[1]-hc[1], l = Math.hypot(nx,ny)||1;
+      nx /= l; ny /= l;
+      let tip = [P0[0]+(nx*0.4+0.55)*len, P0[1]+(ny*0.4-0.35)*len];
+      let spike = qbez(P0,[P0[0]+len*0.2,P0[1]-len*0.7],tip,8);
+      let mask = dread_sausage(spike,HR*0.04);
+      lines.push(...occ.clip([spike]));
+      occ.add(mask); masks.push(mask);
+    }
+    for (let i = 0; i < 5; i++){
+      let t = (i+0.5)/5;
+      let P0 = at(lerp(PI*1.7,PI*2.05,t),0.08);
+      let L = cl*(1.0+rand()*0.4);
+      let curl = (rand()-0.5)*0.4;
+      let P1 = [P0[0]+L*(1.35-0.2*t), P0[1]+L*(0.7+0.25*t)];
+      let C = [(P0[0]+P1[0])/2+curl*cl, (P0[1]+P1[1])/2];
+      let W = HR*(0.048+rand()*0.02);
+      let f = feather(P0,P1,W,{tip:'round', bend:curl*0.5, asym:0.5, n:11, barbs:0.4, rachis:true});
+      lines.push(...occ.clip(f.lines));
+      occ.add(f.poly); masks.push(f.poly);
+    }
+    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
+  }
   return null;
 }
 
@@ -2419,84 +2535,84 @@ let ARCHETYPES = {
     n:{body_plump:.64,posture:.55,head_ratio:.68,neck:.2,beak_len:.6,beak_depth:.85,beak_a:-.5,beak_shear:.1,beak_droop:.08,eye_ratio:.19,wing_ratio:.72,kipp:.28,tail_ratio:.62,tail_cock:.25,tarsus_ratio:.15,plumage_size:.11},
     tail_shape:{forked:3,square:2,rounded:1}, body_pattern:{plain:3,streaks:2,cape:2,scallop:1},
     wing_style:{wingbars:3,plain:1,dark_centers:2},
-    face:{cap:.3,mask:.15,bib:.25,eyestripe:.1,malar:.1,cheek:.15,supercilium:.1}, crest:.1, eye_ring:.1, beak_dark:.3, bristles:0,
+    face:{cap:.3,mask:.15,bib:.25,eyestripe:.1,malar:.1,cheek:.15,supercilium:.1}, crest:.45, eye_ring:.1, beak_dark:.3, bristles:0,
   },
   sparrow: {
     n:{body_plump:.6,posture:.5,head_ratio:.64,neck:.2,beak_len:.6,beak_depth:.75,beak_a:-.4,beak_shear:.08,beak_droop:.08,eye_ratio:.19,wing_ratio:.7,kipp:.22,tail_ratio:.7,tail_cock:.2,tarsus_ratio:.18,plumage_size:.11},
     tail_shape:{square:2,rounded:2,forked:1}, body_pattern:{streaks:3,plain:1,cape:1},
     wing_style:{dark_centers:3,wingbars:2},
-    face:{cap:.5,bib:.4,eyestripe:.4,supercilium:.4,malar:.3,cheek:.3}, crest:.05, eye_ring:.1, beak_dark:.4, bristles:0,
+    face:{cap:.5,bib:.4,eyestripe:.4,supercilium:.4,malar:.3,cheek:.3}, crest:.4, eye_ring:.1, beak_dark:.4, bristles:0,
   },
   warbler: {
     n:{body_plump:.52,posture:.45,head_ratio:.6,neck:.25,beak_len:.75,beak_depth:.38,beak_a:.1,beak_shear:.05,beak_droop:.05,eye_ratio:.21,wing_ratio:.7,kipp:.22,tail_ratio:.72,tail_cock:.15,tarsus_ratio:.2,plumage_size:.1},
     tail_shape:{square:3,rounded:1,forked:1}, body_pattern:{plain:4,streaks:2},
     wing_style:{plain:2,wingbars:2,dark_centers:1},
-    face:{supercilium:.4,eyestripe:.4,cap:.2,mask:.1,bib:.15}, crest:.05, eye_ring:.4, beak_dark:.5, bristles:.3,
+    face:{supercilium:.4,eyestripe:.4,cap:.2,mask:.1,bib:.15}, crest:.35, eye_ring:.4, beak_dark:.5, bristles:.3,
   },
   thrush: {
     n:{body_plump:.56,posture:.6,head_ratio:.58,neck:.3,beak_len:.85,beak_depth:.4,beak_a:0,beak_shear:.06,beak_droop:.06,eye_ratio:.22,wing_ratio:.8,kipp:.26,tail_ratio:.72,tail_cock:.18,tarsus_ratio:.26,plumage_size:.11},
     tail_shape:{square:3,rounded:2}, body_pattern:{spots:4,plain:1,scallop:1},
     wing_style:{plain:2,dark_centers:2,wingbars:1},
-    face:{malar:.3,cheek:.3,supercilium:.2}, crest:0, eye_ring:.5, beak_dark:.4, bristles:.2,
+    face:{malar:.3,cheek:.3,supercilium:.2}, crest:.25, eye_ring:.5, beak_dark:.4, bristles:.2,
   },
   corvid: {
     n:{body_plump:.5,posture:.5,head_ratio:.55,neck:.3,beak_len:1.3,beak_depth:.48,beak_a:-.25,beak_shear:.18,beak_droop:.08,eye_ratio:.17,wing_ratio:.85,kipp:.3,tail_ratio:.9,tail_cock:.15,tarsus_ratio:.3,plumage_size:.13},
     tail_shape:{rounded:3,graduated:2,square:1}, body_pattern:{plain:4,cape:1},
     wing_style:{plain:2,dark_flight:3},
-    face:{bib:.2,cap:.2}, crest:.1, eye_ring:0, beak_dark:1, bristles:.5,
+    face:{bib:.2,cap:.2}, crest:.4, eye_ring:0, beak_dark:1, bristles:.5,
   },
   raptor: {
     n:{body_plump:.62,posture:1.0,head_ratio:.58,neck:.15,beak_len:.75,beak_depth:.8,beak_a:-.6,beak_shear:.25,beak_hook:1,beak_droop:.1,eye_ratio:.24,wing_ratio:.95,kipp:.32,tail_ratio:.72,tail_cock:.1,tarsus_ratio:.28,plumage_size:.12},
     tail_shape:{square:3,rounded:2}, body_pattern:{bars:3,streaks:2,spots:1},
     wing_style:{barred:3,dark_centers:2,plain:1},
-    face:{malar:.5,cap:.3,mask:.2}, crest:.15, eye_ring:.1, beak_dark:.6, bristles:0, emarg:.8,
+    face:{malar:.5,cap:.3,mask:.2}, crest:.45, eye_ring:.1, beak_dark:.6, bristles:0, emarg:.8,
   },
   parrot: {
     n:{body_plump:.6,posture:1.0,head_ratio:.75,neck:.1,beak_len:.75,beak_depth:1.1,beak_a:-.8,beak_shear:.3,beak_hook:1.4,beak_droop:.15,eye_ratio:.18,wing_ratio:.8,kipp:.25,tail_ratio:1.1,tail_cock:.05,tarsus_ratio:.12,plumage_size:.11},
     tail_shape:{graduated:3,pointed:2,square:1}, body_pattern:{plain:3,scallop:2},
     wing_style:{plain:2,dark_flight:2,dark_centers:1},
-    face:{mask:.2,cheek:.4,bib:.2}, crest:.25, eye_ring:.6, beak_dark:.4, bristles:0,
+    face:{mask:.2,cheek:.4,bib:.2}, crest:.55, eye_ring:.6, beak_dark:.4, bristles:0,
   },
   kingfisher: {
     n:{body_plump:.62,posture:.45,head_ratio:.82,neck:.05,beak_len:2.2,beak_depth:.33,beak_a:.2,beak_shear:.03,beak_droop:.05,eye_ratio:.17,wing_ratio:.65,kipp:.18,tail_ratio:.42,tail_cock:.3,tarsus_ratio:.08,plumage_size:.1},
     tail_shape:{rounded:3,square:1}, body_pattern:{plain:3,scallop:1},
     wing_style:{plain:2,dark_centers:1,wingbars:1},
-    face:{eyestripe:.5,cheek:.4,bib:.4,cap:.3}, crest:.5, eye_ring:0, beak_dark:.7, bristles:0,
+    face:{eyestripe:.5,cheek:.4,bib:.4,cap:.3}, crest:.7, eye_ring:0, beak_dark:.7, bristles:0,
   },
   owl: {
     n:{body_plump:.78,posture:1.35,head_ratio:.86,neck:0,beak_len:.38,beak_depth:.9,beak_a:-.6,beak_shear:.3,beak_hook:1,beak_droop:.55,beak_y:.3,eye_ratio:.3,eye_fwd:.3,wing_ratio:.85,kipp:.2,tail_ratio:.42,tail_cock:.2,tarsus_ratio:.22,plumage_size:.1},
     tail_shape:{rounded:3,square:2}, body_pattern:{bars:3,streaks:3,spots:1},
     wing_style:{barred:3,dark_centers:1},
-    face:{mask:.3,cap:.1}, crest:.12, eye_ring:.7, beak_dark:.3, bristles:0,
+    face:{mask:.3,cap:.1}, crest:.35, eye_ring:.7, beak_dark:.3, bristles:0,
   },
   swallow: {
     n:{body_plump:.48,posture:.35,head_ratio:.62,neck:.1,beak_len:.38,beak_depth:.5,beak_a:-.2,beak_shear:.05,beak_droop:.04,eye_ratio:.2,wing_ratio:1.15,kipp:.45,tail_ratio:.95,tail_cock:.1,tarsus_ratio:.07,plumage_size:.1},
     tail_shape:{forked:5,square:1}, body_pattern:{plain:4,cape:3},
     wing_style:{plain:2,dark_flight:2},
-    face:{bib:.5,cap:.3,mask:.1}, crest:0, eye_ring:0, beak_dark:1, bristles:.3,
+    face:{bib:.5,cap:.3,mask:.1}, crest:.2, eye_ring:0, beak_dark:1, bristles:.3,
   },
   wader: {
     n:{body_plump:.5,posture:.4,head_ratio:.5,neck:.9,beak_len:2.6,beak_depth:.24,beak_a:.15,beak_shear:.02,beak_droop:.08,eye_ratio:.2,wing_ratio:.9,kipp:.3,tail_ratio:.45,tail_cock:.25,tarsus_ratio:.5,plumage_size:.12},
     tail_shape:{square:2,rounded:2,wedge:1}, body_pattern:{scallop:2,streaks:2,plain:1,bars:1},
     wing_style:{dark_centers:3,plain:1,wingbars:1},
-    face:{supercilium:.5,eyestripe:.4,cap:.2}, crest:.15, eye_ring:0, beak_dark:.6, bristles:0, decurve:.4,
+    face:{supercilium:.5,eyestripe:.4,cap:.2}, crest:.45, eye_ring:0, beak_dark:.6, bristles:0, decurve:.4,
   },
 };
 
 // Head extras. Drawn from their own stream so the main sequence is untouched
 // and birds that get none of them keep their drawing.
 let HEAD_VARIETY = {
-  finch:      {shape:{round:5,flat:1,domed:2,peaked:1}, crest:{fan:1,spike:2,shaggy:1}, crest_add:.04, lores:.1, crown:.1, collar:.08, arcs:.1, spect:0, cere:0, disc:0},
-  sparrow:    {shape:{round:4,flat:2,domed:1,peaked:1}, crest:{fan:1,spike:1,plume:1}, crest_add:.04, lores:.2, crown:.35, collar:.1, arcs:.1, spect:0, cere:0, disc:0},
-  warbler:    {shape:{round:4,flat:2,sleek:2,domed:1}, crest:{fan:1,spike:1}, crest_add:.02, lores:.3, crown:.25, collar:.08, arcs:.3, spect:.15, cere:0, disc:0},
-  thrush:     {shape:{round:4,flat:1,sleek:1,domed:1}, crest:{fan:1}, crest_add:0, lores:.15, crown:.05, collar:.1, arcs:.3, spect:.05, cere:0, disc:0},
-  corvid:     {shape:{round:2,flat:3,sleek:2,blocky:1,peaked:1}, crest:{fan:1,spike:1,shaggy:1}, crest_add:.03, lores:.05, crown:0, collar:.25, arcs:0, spect:0, cere:0, disc:0},
-  raptor:     {shape:{round:2,flat:3,blocky:2,sleek:1}, crest:{fan:1,shaggy:2,nape:1}, crest_add:.05, lores:.1, crown:.05, collar:.1, arcs:0, spect:.05, cere:.85, disc:0},
-  parrot:     {shape:{round:2,domed:3,blocky:2}, crest:{fan:2,spike:2,plume:1}, crest_add:.05, lores:.15, crown:.05, collar:.25, arcs:.05, spect:0, cere:.6, disc:0},
-  kingfisher: {shape:{round:1,blocky:4,flat:1}, crest:{fan:1,shaggy:4}, crest_add:.1, lores:.3, crown:.15, collar:.4, arcs:0, spect:0, cere:0, disc:0},
-  owl:        {shape:{round:4,flat:2,blocky:1}, crest:{tufts:5,fan:1}, crest_add:.35, lores:0, crown:0, collar:.05, arcs:0, spect:0, cere:.3, disc:.8},
-  swallow:    {shape:{round:3,flat:3,sleek:2}, crest:{fan:1}, crest_add:0, lores:.2, crown:0, collar:.3, arcs:0, spect:0, cere:0, disc:0},
-  wader:      {shape:{round:3,sleek:3,flat:2,domed:1}, crest:{fan:1,nape:3,shaggy:1}, crest_add:.12, lores:.25, crown:.25, collar:.15, arcs:.15, spect:0, cere:0, disc:0},
+  finch:      {shape:{round:5,flat:1,domed:2,peaked:1}, crest:{fan:1,spike:2,shaggy:1}, crest_add:.08, lores:.1, crown:.1, collar:.08, arcs:.1, spect:0, cere:0, disc:0},
+  sparrow:    {shape:{round:4,flat:2,domed:1,peaked:1}, crest:{fan:1,spike:1,plume:1}, crest_add:.08, lores:.2, crown:.35, collar:.1, arcs:.1, spect:0, cere:0, disc:0},
+  warbler:    {shape:{round:4,flat:2,sleek:2,domed:1}, crest:{fan:1,spike:1,plume:1}, crest_add:.05, lores:.3, crown:.25, collar:.08, arcs:.3, spect:.15, cere:0, disc:0},
+  thrush:     {shape:{round:4,flat:1,sleek:1,domed:1}, crest:{fan:1,spike:1,shaggy:1}, crest_add:.05, lores:.15, crown:.05, collar:.1, arcs:.3, spect:.05, cere:0, disc:0},
+  corvid:     {shape:{round:2,flat:3,sleek:2,blocky:1,peaked:1}, crest:{fan:1,spike:1,shaggy:1}, crest_add:.08, lores:.05, crown:0, collar:.25, arcs:0, spect:0, cere:0, disc:0},
+  raptor:     {shape:{round:2,flat:3,blocky:2,sleek:1}, crest:{fan:1,shaggy:2,nape:1}, crest_add:.1, lores:.1, crown:.05, collar:.1, arcs:0, spect:.05, cere:.85, disc:0},
+  parrot:     {shape:{round:2,domed:3,blocky:2}, crest:{fan:2,spike:2,plume:1}, crest_add:.1, lores:.15, crown:.05, collar:.25, arcs:.05, spect:0, cere:.6, disc:0},
+  kingfisher: {shape:{round:1,blocky:4,flat:1}, crest:{fan:1,shaggy:4}, crest_add:.15, lores:.3, crown:.15, collar:.4, arcs:0, spect:0, cere:0, disc:0},
+  owl:        {shape:{round:4,flat:2,blocky:1}, crest:{tufts:5,fan:1}, crest_add:.4, lores:0, crown:0, collar:.05, arcs:0, spect:0, cere:.3, disc:.8},
+  swallow:    {shape:{round:3,flat:3,sleek:2}, crest:{fan:1,spike:1,plume:1}, crest_add:.05, lores:.2, crown:0, collar:.3, arcs:0, spect:0, cere:0, disc:0},
+  wader:      {shape:{round:3,sleek:3,flat:2,domed:1}, crest:{fan:1,nape:3,shaggy:1}, crest_add:.15, lores:.25, crown:.25, collar:.15, arcs:.15, spect:0, cere:0, disc:0},
 };
 
 function head_variety(arg,name){
