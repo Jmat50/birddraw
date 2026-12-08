@@ -1,6 +1,6 @@
 # Idle animation ("alive" mode)
 
-birddraw can animate any seed with subtle idle motion: breathing, the folded wing riding on the flank, head saccades and tilts, blinks, tail pumps and flicks, wader teetering, and crest follow-through. The loop is seamless (default 6 s). It is made of the same polylines as the static drawing, so every frame can still be plotted.
+birddraw can animate any seed with subtle idle motion: breathing, the folded wing riding on the flank, head saccades and tilts, blinks, tail pumps and flicks, wader teetering, and hair follow-through. The loop is seamless (default 6 s). It is made of the same polylines as the static drawing, so every frame can still be plotted.
 
 The static drawing is unchanged: `main(seed)` is byte-identical to before (guarded by `test/static_golden.js`), and the animation draws its randomness from separate streams (`seed + '#anim'`, `seed + '#timeline'`).
 
@@ -108,7 +108,7 @@ With `sing` on, the lower mandible becomes its own motion group, `jaw`. It hinge
 
 ### Follow-through
 
-The crest lags head motion. It is a damped spring driven by the head's angular acceleration (Lasseter 1987, "secondary action"):
+The hair lags head motion. It is a damped spring driven by the head's angular acceleration (Lasseter 1987, "secondary action"):
 
 \[ \ddot{x} = -\omega^2 x - 2\zeta\omega\dot{x} - g\,\ddot{\theta}_\text{pitch}, \qquad \omega = 2\pi \cdot 4\text{ Hz},\ \zeta = 0.35 \]
 
@@ -127,7 +127,7 @@ seed#anim ─ anim_params ─ make_timeline ─ pose_at(t) ─ anim_maps ─┬�
                                                                   └─ render_ops   → live canvas
 ```
 
-- `build_rig(arg)` keeps the exact part list the static `compose()` uses, plus metadata: body frame, head geometry, tail feathers before occlusion, crest, shoulder and pygostyle.
+- `build_rig(arg)` keeps the exact part list the static `compose()` uses, plus metadata: body frame, head geometry, tail feathers before occlusion, hair, shoulder and pygostyle.
 - `anim_rig(rig)` builds the cache once, in about 200 ms:
   - resamples every line to at most 2 units and chunks it to at most 24 units
   - assigns motion groups
@@ -153,7 +153,7 @@ The live renderer skips clipping altogether. It paints back to front, filling ea
 | `wing` | folded wing | rigid, coupled at the shoulder |
 | `tail` | rectrices and coverts | per-feather rotation about the pygostyle, re-occluded per frame |
 | `head` | head, eye, beak | 2.5D ellipsoid rotation |
-| `crest` | crest | head map plus a lag rotation about the crest base |
+| `hair` | hair | head map plus a lag rotation about the hair base |
 
 Teeter rotates every non-static group about the hip.
 
@@ -178,7 +178,7 @@ The wing translates by `0.3 × d(shoulder)` and rotates by `-0.3° × b(t)` abou
 - **Lifting:** a point inside the head silhouette is lifted to \(z = c\sqrt{1 - (x/a)^2 - (y/b)^2}\).
 - **Rotation:** by \(R = R_z(\text{pitch})\,R_x(\text{roll})\,R_y(\text{yaw})\) about the occipital pivot `K = (0.3a, 0.45b)`.
 - **Projection and culling:** projected orthographically, and culled where the rotated normal faces away (\(n'_z \le 0\)).
-- **Beak, crest and bristles** lie in the midsagittal plane \(z = 0\). They are culled by a closed-form ray–ellipsoid test, so the beak passes correctly behind the head when it turns away.
+- **Beak, hair and bristles** lie in the midsagittal plane \(z = 0\). They are culled by a closed-form ray–ellipsoid test, so the beak passes correctly behind the head when it turns away.
 - **Silhouette:** the head outline is scaled by \(s_x = \sqrt{\cos^2\text{yaw} + (c/a)^2 \sin^2\text{yaw}}\) (and likewise for roll), then pitched.
 - **Seam:** it is re-clipped each frame against the breath-mapped body outline.
 - **Limits:** yaw and roll are clamped to ±25° (owls ±35° yaw). At those angles the area rotating in from behind the head would be blank, so the clamp keeps it out of view.
@@ -195,7 +195,7 @@ These are drawn in head-local 2D *before* the ellipsoid map, so they foreshorten
 - **Breathing:** the cycle count is snapped to the loop, \(n = \max(1, \text{round}(f T))\).
 - **Head:** the saccade sequence starts and ends at the same fixation \(g_0\).
 - **Blinks and tail:** the kernels are wrapped, \(x(t) = \sum_k K((t - t_k) \bmod T)\).
-- **Crest:** the spring's periodic steady state is used.
+- **Hairstyle:** the spring's periodic steady state is used.
 
 The tests check that `frame(0)` and `frame(T)` are identical and that every pose channel is continuous across the seam.
 
@@ -223,7 +223,7 @@ The tests check that `frame(0)` and `frame(T)` are identical and that every pose
 | `duration` (s, default 6) | `{duration}`, `--duration`, loop field | loop length; breathing snaps to it |
 | `TEMPERAMENT[archetype]` | `birddraw.js` | mass, saccade rate and spread, blink rate and coupling, tail style weights, rate and amplitude |
 | breath amplitude 0.025 | `anim_params` | belly excursion as a fraction of body depth |
-| `moves` | `{moves}`, `--moves`, checkboxes | `breath`, `head`, `blink`, `tail` (with teeter), `crest` on by default; `wing` (flicks), `flap` and `sing` (beak gape) off |
+| `moves` | `{moves}`, `--moves`, checkboxes | `breath`, `head`, `blink`, `tail` (with teeter), `hair` on by default; `wing` (flicks), `flap` and `sing` (beak gape) off |
 
 Blended archetypes ("thrush+") interpolate numeric temperament values by the blend weight, and pick categorical ones (head style, lid, tail style) from one parent.
 

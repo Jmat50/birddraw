@@ -5,7 +5,7 @@
 //        [--intensity 0.7] [--scale 1] [--no-png] [--strip 8]
 //        [--moves head,blink | +wing,-tail | all | none]
 //
-// Movements: breath, head, blink, tail (incl. teeter), crest; off by default:
+// Movements: breath, head, blink, tail (incl. teeter), hair; off by default:
 // wing (wing flicks), flap (full wingbeats with a hop off the perch).
 //
 // Every SVG frame is an exact hidden-line drawing, so the frames can also be

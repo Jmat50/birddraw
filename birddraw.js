@@ -1412,9 +1412,18 @@ function compose(parts){
   let occ = new Occluder();
   let out = [];
   for (let i = 0; i < parts.length; i++){
-    out.push(...occ.clip(parts[i].lines));
-    for (let j = 0; j < parts[i].masks.length; j++){
-      occ.add(parts[i].masks[j]);
+    let p = parts[i];
+    if (p.overlay){
+      // face-draping locs: carve under their bodies, then stroke on top of eye/cheek
+      let dig = new Occluder();
+      for (let j = 0; j < p.masks.length; j++) dig.add(p.masks[j]);
+      out = dig.clip(out);
+      out.push(...(p.lines || []));
+    }else{
+      out.push(...occ.clip(p.lines));
+    }
+    for (let j = 0; j < p.masks.length; j++){
+      occ.add(p.masks[j]);
     }
   }
   return out;
@@ -1691,9 +1700,9 @@ function qbez(P0,C,P1,n=12){
   return o;
 }
 
-// Crest styles besides the fan. Each returns raw lines (the head clips its
+// Hairstyle styles besides the fan. Each returns raw lines (the head clips its
 // copy), masks, and the pivot the idle animation swings it about.
-function crest_shape(style,hc,HR,hp,cl){
+function hairstyle_shape(style,hc,HR,hp,cl){
   let n = hp.length;
   let at = (a,k=0)=>{
     let i = ((Math.round(a/(PI*2)*n)%n)+n)%n;
@@ -1716,7 +1725,7 @@ function crest_shape(style,hc,HR,hp,cl){
     masks.push(poly.concat(qbez(P1,hc,P0,6).slice(1,-1)));
     return {lines, masks, poly:masks[0], base:at(PI*1.6)};
   }
-  if (style == 'shaggy'){
+  if (style == 'punk'){
     let m = 8, outer = [], base = [];
     for (let i = 0; i <= 24; i++) base.push(at(lerp(PI*1.42,PI*2.06,i/24),0.04));
     for (let k = 0; k <= m*2; k++){
@@ -1734,7 +1743,7 @@ function crest_shape(style,hc,HR,hp,cl){
     masks.push(outer.concat(base.slice().reverse()));
     return {lines, masks, poly:masks[0], base:at(PI*1.7)};
   }
-  if (style == 'plume'){
+  if (style == '1feather'){
     let P0 = at(PI*1.4,0.05);
     let f = feather(P0,[P0[0]-cl*0.95,P0[1]-cl*1.9],cl*0.42,{tip:'round', bend:0.28, asym:0.5, n:14, barbs:0.25, dark:true, dark_len:0.9, dark_w:0.7});
     return {lines:f.lines, masks:[f.poly], poly:f.poly, base:P0};
@@ -1759,121 +1768,126 @@ function crest_shape(style,hc,HR,hp,cl){
     }
     return {lines, masks, poly:masks[0], base:at(PI*1.92)};
   }
-  // Preview-only dreadlock candidates (dreads_a..d); pick one, rename to 'dreads', drop the rest.
-  let dread_sausage = (spine,w)=>{
-    let L = [], R = [];
-    for (let i = 0; i < spine.length; i++){
-      let i0 = Math.max(0,i-1), i1 = Math.min(spine.length-1,i+1);
-      let dx = spine[i1][0]-spine[i0][0], dy = spine[i1][1]-spine[i0][1];
-      let l = Math.hypot(dx,dy)||1, nx = -dy/l, ny = dx/l;
-      let ww = w*(0.55+0.45*Math.sin(PI*i/(spine.length-1||1)));
-      L.push([spine[i][0]+nx*ww, spine[i][1]+ny*ww]);
-      R.push([spine[i][0]-nx*ww, spine[i][1]-ny*ww]);
-    }
-    return L.concat(R.reverse());
-  };
-  if (style == 'dreads_a'){
-    // A: wire locks — thin spines + twist ticks
-    let m = 9, occ = new Occluder();
-    for (let i = 0; i < m; i++){
-      let t = (i+0.5)/m;
-      let P0 = at(lerp(PI*1.38,PI*2.02,t),0.06);
-      let L = cl*(0.75+rand()*0.5);
-      let curl = (rand()-0.5)*0.5;
-      let rise = (1-t)*cl*0.4;
-      let P1 = [P0[0]+L*(1.15-0.35*t), P0[1]-rise+L*(0.5+0.55*t)];
-      let C = [(P0[0]+P1[0])/2+curl*cl, (P0[1]+P1[1])/2+(rand()-0.5)*cl*0.15];
-      let spine = qbez(P0,C,P1,14);
-      let bundle = [spine];
-      for (let k = 2; k < spine.length-2; k += 2){
-        if (rand() > 0.5) continue;
-        let dx = spine[k+1][0]-spine[k-1][0], dy = spine[k+1][1]-spine[k-1][1];
-        let l = Math.hypot(dx,dy)||1, nx = -dy/l, ny = dx/l, w = HR*0.045;
-        bundle.push([[spine[k][0]-nx*w,spine[k][1]-ny*w],[spine[k][0]+nx*w,spine[k][1]+ny*w]]);
-      }
-      let mask = dread_sausage(spine,HR*0.05);
-      lines.push(...occ.clip(bundle));
-      occ.add(mask); masks.push(mask);
-    }
-    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
-  }
-  if (style == 'dreads_b'){
-    // B: rope feathers — narrow barbed feathers as locks
-    let m = 8, occ = new Occluder();
-    for (let i = 0; i < m; i++){
-      let t = i/(m-1);
-      let a = lerp(PI*1.36,PI*2.05,t*t*0.35+t*0.65);
-      let P0 = at(a,0.08);
-      let L = cl*(0.9+rand()*0.35+(1-t)*0.2);
-      let hang = 0.45+0.6*t;
-      let P1 = [P0[0]+L*(1.25-0.4*t), P0[1]+L*hang-(1-t)*cl*0.45];
-      let W = HR*(0.05+rand()*0.025);
-      let f = feather(P0,P1,W,{tip:'round', bend:(rand()-0.4)*0.35, asym:0.5, n:12, barbs:0.55, rachis:true, dark:rand()<0.4, dark_len:0.85, dark_w:0.65, dark_step:2});
-      lines.push(...occ.clip(f.lines));
-      occ.add(f.poly); masks.push(f.poly);
-    }
-    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
-  }
-  if (style == 'dreads_c'){
-    // C: helix wrap — spine + oscillating edge pair
-    let m = 7, occ = new Occluder();
-    for (let i = 0; i < m; i++){
-      let t = (i+0.5)/m;
-      let P0 = at(lerp(PI*1.38,PI*2.02,t),0.07);
-      let L = cl*(0.85+rand()*0.45);
-      let curl = (rand()-0.5)*0.35;
-      let P1 = [P0[0]+L*(1.2-0.3*t), P0[1]-(1-t)*cl*0.35+L*(0.55+0.5*t)];
-      let C = [(P0[0]+P1[0])/2+curl*cl, (P0[1]+P1[1])/2];
-      let spine = qbez(P0,C,P1,16);
-      let freq = 2.2+rand()*1.2, ph = rand()*PI*2, w0 = HR*(0.055+rand()*0.02);
-      let left = [], right = [], bundle = [spine];
-      for (let k = 0; k < spine.length; k++){
-        let s = k/(spine.length-1||1);
-        let i0 = Math.max(0,k-1), i1 = Math.min(spine.length-1,k+1);
+  // dreads: long segmented locs that hang under gravity and drape over the face
+  // (locked to the "dreads D" look — thin, numerous, weighty vertical hang).
+  if (style == 'dreads'){
+    let dread_sausage = (spine,w)=>{
+      let L = [], R = [];
+      for (let i = 0; i < spine.length; i++){
+        let i0 = Math.max(0,i-1), i1 = Math.min(spine.length-1,i+1);
         let dx = spine[i1][0]-spine[i0][0], dy = spine[i1][1]-spine[i0][1];
         let l = Math.hypot(dx,dy)||1, nx = -dy/l, ny = dx/l;
-        let ww = w0*(0.5+0.5*Math.sin(PI*s))*(0.65+0.35*Math.sin(s*freq*PI*2+ph));
-        left.push([spine[k][0]+nx*ww, spine[k][1]+ny*ww]);
-        right.push([spine[k][0]-nx*ww, spine[k][1]-ny*ww]);
-        if (k > 1 && k < spine.length-2 && k%2 == 0 && rand() < 0.7){
-          bundle.push([left[left.length-1], right[right.length-1]]);
+        let ww = w*(0.55+0.45*Math.sin(PI*i/(spine.length-1||1)));
+        L.push([spine[i][0]+nx*ww, spine[i][1]+ny*ww]);
+        R.push([spine[i][0]-nx*ww, spine[i][1]-ny*ww]);
+      }
+      return L.concat(R.reverse());
+    };
+    let hang_loc = (root, leave, len, stiff)=>{
+      let n = 16, rest = len/n;
+      let rx = HR*1.02, ry = HR*0.96;
+      let pts = [];
+      for (let i = 0; i <= n; i++){
+        let s = i/n;
+        let dx = leave[0]*(1-s*0.92);
+        let dy = leave[1]*(1-s*0.92) + s;
+        let l = Math.hypot(dx,dy)||1;
+        pts.push([root[0]+dx/l*len*s, root[1]+dy/l*len*s]);
+      }
+      pts[0] = [root[0], root[1]];
+      let g = rest*0.62*(1-stiff*0.5);
+      for (let iter = 0; iter < 30; iter++){
+        for (let i = 1; i <= n; i++){
+          pts[i][1] += g;
+          if (i > 1 && stiff > 0){
+            let px = pts[i-1][0]-pts[i-2][0], py = pts[i-1][1]-pts[i-2][1];
+            let pl = Math.hypot(px,py)||1;
+            let wx = pts[i-1][0]+px/pl*rest, wy = pts[i-1][1]+py/pl*rest;
+            pts[i][0] = lerp(pts[i][0], wx, stiff*0.35);
+            pts[i][1] = lerp(pts[i][1], wy, stiff*0.35);
+          }
+        }
+        for (let i = 1; i <= n; i++){
+          let dx = pts[i][0]-pts[i-1][0], dy = pts[i][1]-pts[i-1][1];
+          let d = Math.hypot(dx,dy)||1, c = (d-rest)/d;
+          if (i == 1){ pts[i][0] -= dx*c; pts[i][1] -= dy*c; }
+          else{
+            pts[i-1][0] += dx*c*0.5; pts[i-1][1] += dy*c*0.5;
+            pts[i][0] -= dx*c*0.5; pts[i][1] -= dy*c*0.5;
+          }
+        }
+        pts[0][0] = root[0]; pts[0][1] = root[1];
+        for (let i = 1; i <= n; i++){
+          let dx = (pts[i][0]-hc[0])/rx, dy = (pts[i][1]-hc[1])/ry;
+          let d2 = dx*dx+dy*dy;
+          if (d2 < 1.04){
+            let d = Math.sqrt(d2)||1e-6, k = 1.06/d;
+            pts[i][0] = hc[0]+dx*k*rx;
+            pts[i][1] = hc[1]+dy*k*ry;
+          }
         }
       }
-      bundle.push(left, right);
-      let mask = left.concat(right.slice().reverse());
-      lines.push(...occ.clip(bundle));
-      occ.add(mask); masks.push(mask);
-    }
-    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
-  }
-  if (style == 'dreads_d'){
-    // D: crown cascade — short crown spikes + long hanging locks
+      return pts;
+    };
+    let draw_lock = (spine,w0)=>{
+      let outline = dread_sausage(spine,w0);
+      let bundle = [closed(outline)];
+      let nseg = 6+~~(rand()*3);
+      for (let s = 1; s <= nseg; s++){
+        let u = s/(nseg+1);
+        let k = Math.min(spine.length-2, Math.max(1, ~~(u*(spine.length-1))));
+        let i0 = Math.max(0,k-1), i1 = Math.min(spine.length-1,k+1);
+        let dx = spine[i1][0]-spine[i0][0], dy = spine[i1][1]-spine[i0][1];
+        let l = Math.hypot(dx,dy)||1, px = -dy/l, py = dx/l;
+        let ww = w0*(0.55+0.45*Math.sin(PI*u));
+        bundle.push([[spine[k][0]-px*ww,spine[k][1]-py*ww],[spine[k][0]+px*ww,spine[k][1]+py*ww]]);
+      }
+      return {bundle, outline};
+    };
+    let over = [], over_masks = [];
+    let rear = [], rear_masks = [];
     let occ = new Occluder();
-    for (let i = 0; i < 5; i++){
-      let t = (i+0.5)/5;
-      let P0 = at(lerp(PI*1.35,PI*1.68,t),0.05);
-      let len = cl*(0.22+rand()*0.12);
-      let nx = P0[0]-hc[0], ny = P0[1]-hc[1], l = Math.hypot(nx,ny)||1;
-      nx /= l; ny /= l;
-      let tip = [P0[0]+(nx*0.4+0.55)*len, P0[1]+(ny*0.4-0.35)*len];
-      let spike = qbez(P0,[P0[0]+len*0.2,P0[1]-len*0.7],tip,8);
-      let mask = dread_sausage(spike,HR*0.04);
-      lines.push(...occ.clip([spike]));
-      occ.add(mask); masks.push(mask);
+    let eye_aim = [hc[0]-HR*0.55, hc[1]+HR*0.08];
+    let m = 14;
+    for (let i = 0; i < m; i++){
+      let t = i/(m-1);
+      let u = Math.pow(t,0.68);
+      let face = u < 0.5;
+      let P0 = at(lerp(PI*1.08,PI*2.08,u), face ? 0.0 : 0.05);
+      let nx = P0[0]-hc[0], ny = P0[1]-hc[1], nl = Math.hypot(nx,ny)||1;
+      nx /= nl; ny /= nl;
+      let leave;
+      if (face){
+        let ax = eye_aim[0]-P0[0]+(rand()-0.5)*HR*0.45;
+        let ay = eye_aim[1]-P0[1]+HR*(0.25+rand()*0.55);
+        leave = [ax, ay];
+      }else{
+        leave = [nx*0.35+0.5+rand()*0.25, 0.85+rand()*0.3];
+      }
+      let ll = Math.hypot(leave[0],leave[1])||1;
+      leave = [leave[0]/ll, leave[1]/ll];
+      let len = cl*(face ? 1.45+rand()*0.45 : 1.65+rand()*0.5);
+      let stiff = face ? 0.22+rand()*0.15 : 0.32+rand()*0.2;
+      let spine = hang_loc(P0, leave, len, stiff);
+      let w0 = HR*(face ? 0.055+rand()*0.02 : 0.06+rand()*0.025);
+      let {bundle, outline} = draw_lock(spine,w0);
+      if (face){
+        over.push(...bundle);
+        over_masks.push(outline);
+      }else{
+        rear.push(...occ.clip(bundle));
+        occ.add(outline);
+        rear_masks.push(outline);
+      }
+      lines.push(...bundle);
+      masks.push(outline);
     }
-    for (let i = 0; i < 5; i++){
-      let t = (i+0.5)/5;
-      let P0 = at(lerp(PI*1.7,PI*2.05,t),0.08);
-      let L = cl*(1.0+rand()*0.4);
-      let curl = (rand()-0.5)*0.4;
-      let P1 = [P0[0]+L*(1.35-0.2*t), P0[1]+L*(0.7+0.25*t)];
-      let C = [(P0[0]+P1[0])/2+curl*cl, (P0[1]+P1[1])/2];
-      let W = HR*(0.048+rand()*0.02);
-      let f = feather(P0,P1,W,{tip:'round', bend:curl*0.5, asym:0.5, n:11, barbs:0.4, rachis:true});
-      lines.push(...occ.clip(f.lines));
-      occ.add(f.poly); masks.push(f.poly);
-    }
-    return {lines, masks, poly:masks[0], base:at(PI*1.65)};
+    return {
+      lines, masks, poly:masks[0], base:at(PI*1.45),
+      drape: true,
+      over, over_masks,
+      rear, rear_masks,
+    };
   }
   return null;
 }
@@ -2013,32 +2027,46 @@ function head_parts(arg,hc,HR,body_world){
   lines.push(...face_ink);
   let masks = [hp];
   let n_end = lines.length;
-  let crest = null;
+  let hair = null;
 
-  let cs = arg.crest && arg.crest_style != 'fan' ? crest_shape(arg.crest_style,hc,HR,hp,arg.crest_len*HR) : null;
-  if (cs){
+  let cs = arg.hair && arg.hairstyle != 'fan' ? hairstyle_shape(arg.hairstyle,hc,HR,hp,arg.hair_len*HR) : null;
+  let hair_drape = part([],[]);
+  if (cs && cs.drape){
+    // All locs are an overlay after wing/body so they can cover face, eye and shoulder.
+    // Clip only against the beak so locks don't stab through the bill.
+    let drape_lines = (cs.rear || []).concat(cs.over || []);
+    let drape_masks = (cs.rear_masks || []).concat(cs.over_masks || []);
+    for (let i = 0; i < bk.masks.length; i++) drape_lines = clip_multi(drape_lines,bk.masks[i]).false;
+    hair_drape = Object.assign(part(drape_lines, drape_masks), {overlay: true});
+    hair = {
+      poly: cs.poly, base: cs.base, drape: true,
+      lines: drape_lines, masks: drape_masks,
+      over: drape_lines, over_masks: drape_masks,
+    };
+  }else if (cs){
     lines.push(...clip_multi(cs.lines,hp).false);
     masks.push(...cs.masks);
-    crest = cs;
-  }else if (arg.crest){
+    hair = cs;
+  }else if (arg.hair){
     let a0 = PI*1.3, a1 = PI*1.9;
     let cv = [];
     for (let i = 0; i < 14; i++){
       let a = lerp(a0,a1,i/13);
       cv.push([hc[0]+Math.cos(a)*HR*1.0, hc[1]+Math.sin(a)*HR*0.92]);
     }
-    let cl = arg.crest_len*HR;
+    let cl = arg.hair_len*HR;
     let [cpoly,clines_raw] = fin_a(cv,0.62,0.95,t=>cl*(0.2+0.8*Math.pow(Math.sin(PI*(0.1+t*0.62)),1.5)),false,0,0,6);
     let clines = clip_multi(clines_raw,hp).false;
     lines.push(...clines);
     masks.push(cpoly);
-    crest = {poly:cpoly, lines:clines_raw, base:cv[7]};
+    hair = {poly:cpoly, lines:clines_raw, base:cv[7]};
   }
   return {
     beak: bk,
     eye: part(eye_lines,eye_masks),
     head: part(lines,masks),
-    hp, E, ER, bbase, crest, n_seam, n_end,
+    hair_drape,
+    hp, E, ER, bbase, hair, n_seam, n_end,
   };
 }
 
@@ -2419,6 +2447,7 @@ function build_rig(arg){
 
   return {
     arg,
+    // fixed indices for anim_rig: 0 toes,1 beak,2 eye,3 head,4 wing,5 body,6..12 legs/perch/tail
     legacy: [
       near.front,
       hd.beak,
@@ -2434,10 +2463,13 @@ function build_rig(arg){
       far.front,
       far.hallux,
     ],
+    // face-draping locs (dreads): composed after body so they cover cheek/eye/shoulder
+    hair_drape: hd.hair_drape,
     meta: {
       BL, BH, th, c0:bcs.c0, c1:bcs.c1, H, F,
       hc, HR, E:hd.E, ER:hd.ER, bbase:hd.bbase, hp:hd.hp,
-      crest:hd.crest, n_seam:hd.n_seam, n_end:hd.n_end,
+      hair:hd.hair, n_seam:hd.n_seam, n_end:hd.n_end,
+      hair_drape: !!(hd.hair_drape && hd.hair_drape.lines.length),
       tail_raw, tail_pivot:R(tp.pivot),
       shoulder:R([-BL*0.3,-BH*0.18]),
       body_outline:body_world,
@@ -2446,7 +2478,11 @@ function build_rig(arg){
 }
 
 function render_static(rig){
-  let drawing = compose(rig.legacy);
+  let parts = rig.legacy;
+  if (rig.hair_drape && rig.hair_drape.lines.length){
+    parts = parts.slice(0,6).concat([rig.hair_drape], parts.slice(6));
+  }
+  let drawing = compose(parts);
   if (rig.arg.facing){
     drawing = drawing.map(l=>l.map(([x,y])=>[-x,y]));
   }
@@ -2481,8 +2517,8 @@ function default_params(){
     eye_type: 0,
     eye_ring: 0,
     eye_fwd: 0.36,
-    crest: 0,
-    crest_len: 0.8,
+    hair: 0,
+    hair_len: 0.8,
     bristles: 0,
     face_cap: 0,
     face_eyestripe: 0,
@@ -2492,7 +2528,7 @@ function default_params(){
     face_cheek: 0,
     face_supercilium: 0,
     head_shape: 'round',
-    crest_style: 'fan',
+    hairstyle: 'fan',
     face_lores: 0,
     face_crown: 0,
     face_collar: 0,
@@ -2599,9 +2635,9 @@ let ARCHETYPES = {
   },
 };
 
-// Crest presence + style: global, independent of archetype.
-let CREST_RATE = 0.5;
-let CREST_STYLES = ['fan','spike','shaggy','plume','tufts','nape'];
+// Hairstyle presence + style: global, independent of archetype.
+let HAIR_RATE = 0.5;
+let HAIRSTYLES = ['fan','spike','punk','1feather','tufts','nape','dreads'];
 
 // Head extras. Drawn from their own stream so the main sequence is untouched
 // and birds that get none of them keep their drawing.
@@ -2637,9 +2673,11 @@ function head_variety(arg,name){
     if (Object.keys(tops).length) shapes = tops;
   }
   arg.head_shape = pick(shapes);
-  let cs = CREST_STYLES[~~(hr()*CREST_STYLES.length)];
-  hr(); // was crest_add; presence is global (CREST_RATE)
-  arg.crest_style = arg.crest ? cs : 'fan';
+  let cs = HAIRSTYLES[~~(hr()*HAIRSTYLES.length)];
+  hr(); // keep head-stream alignment; presence is global (HAIR_RATE)
+  arg.hairstyle = arg.hair ? cs : 'fan';
+  // dreads need length so gravity can drop them into the face (D look)
+  if (arg.hair && arg.hairstyle == 'dreads') arg.hair_len = Math.max(arg.hair_len, 1.25);
   arg.face_lores = Number(hr() < hv.lores);
   arg.face_crown = Number(hr() < hv.crown);
   arg.face_collar = Number(hr() < hv.collar);
@@ -2711,8 +2749,8 @@ function generate_params(){
   for (let i = 0; i < fk.length; i++){
     arg['face_'+fk[i]] = Number(rand() < (src.face[fk[i]] || 0));
   }
-  arg.crest = Number(rand() < CREST_RATE);
-  arg.crest_len = rndtri(0.3,0.55,0.95);
+  arg.hair = Number(rand() < HAIR_RATE);
+  arg.hair_len = rndtri(0.3,0.55,0.95);
   arg.eye_ring = Number(rand() < src.eye_ring);
   arg.beak_dark = Number(rand() < src.beak_dark);
   arg.bristles = Number(rand() < src.bristles);
@@ -3090,7 +3128,7 @@ function map_cull(lines,f){
   return out;
 }
 
-let MASK_STEP = {static:0, wing:0, tail:0, body:3, head:2, crest:2};
+let MASK_STEP = {static:0, wing:0, tail:0, body:3, head:2, hair:2};
 
 function anim_rig(rig,opts={}){
   let m = rig.meta, L = rig.legacy;
@@ -3112,10 +3150,19 @@ function anim_rig(rig,opts={}){
     P('eye','head',L[2]),
     P('head','head',{lines:L[3].lines.slice(m.n_seam,m.n_end), masks:[m.hp]}),
   );
-  if (m.crest) parts.push(P('crest','crest',{lines:m.crest.lines, masks:m.crest.masks || [m.crest.poly]}));
+  let hair_part = null;
+  if (m.hair){
+    // drape hairstyles already carry face+rear in .lines; other styles use .lines as-is
+    hair_part = P('hair','hair',{lines:m.hair.lines, masks:m.hair.masks || [m.hair.poly]});
+    if (m.hair_drape) hair_part.overlay = true; // don't let eye/head masks eat face-falling locs
+    if (!m.hair_drape) parts.push(hair_part);
+  }
   parts.push(
     P('wing','wing',L[4]),
     P('body','body',L[5]),
+  );
+  if (hair_part && m.hair_drape) parts.push(hair_part);
+  parts.push(
     P('near_tarsus',lg,L[6]),
     P('perch','static',L[7]),
     P('near_hallux',lg,L[8]),
@@ -3267,7 +3314,7 @@ function breath_disp(m,q,amp){
 }
 
 // 2.5D head: points inside the head silhouette are lifted onto an ellipsoid
-// (skulls are laterally narrow, so c < a), everything else (beak, crest,
+// (skulls are laterally narrow, so c < a), everything else (beak, hair,
 // bristles) lies in the midsagittal plane z = 0. Rotation is about the
 // atlanto-occipital joint, posterior-ventral of the skull centre.
 function head_map(m,pose){
@@ -3361,9 +3408,9 @@ function anim_maps(A,pose){
   let head_c = p=>{ let q = hm.f(p,true); return q && post(q); };
   let head = p=>post(hm.f(p,false));
   let sil = p=>post(hm.sil(p));
-  let cb = m.crest ? m.crest.base : [0,0];
-  let crest_c = p=>head_c(pose.crest ? rot_pt(p,pose.crest,cb[0],cb[1]) : p);
-  let crest = p=>head(pose.crest ? rot_pt(p,pose.crest,cb[0],cb[1]) : p);
+  let cb = m.hair ? m.hair.base : [0,0];
+  let hair_c = p=>head_c(pose.hair ? rot_pt(p,pose.hair,cb[0],cb[1]) : p);
+  let hair = p=>head(pose.hair ? rot_pt(p,pose.hair,cb[0],cb[1]) : p);
   let TP = m.tail_pivot;
   let tail = f=>{
     let a = f.kind == 'rect'
@@ -3372,7 +3419,7 @@ function anim_maps(A,pose){
     return a ? (p=>post(rot_pt(p,a,TP[0],TP[1]))) : post;
   };
   let wing_open = A.wopen && pose.flap ? wing_open_maps(A.wopen,m,pose,post) : null;
-  return {static:p=>p, legs, body, wing, head, head_c, sil, crest, crest_c, tail, wing_open};
+  return {static:p=>p, legs, body, wing, head, head_c, sil, hair, hair_c, tail, wing_open};
 }
 
 // Eye overlays, built in head-local 2D before the head map.
@@ -3452,7 +3499,7 @@ function anim_frame(A,pose,painter){
   let out = [];
   for (let i = 0; i < A.parts.length; i++){
     let p = A.parts[i];
-    let fr = {name:p.name, group:p.group, cand:p.cand, lines:[], dyn:[], masks:[]};
+    let fr = {name:p.name, group:p.group, cand:p.cand, overlay:!!p.overlay, lines:[], dyn:[], masks:[]};
     let g = p.group;
     if (g == 'wing_open' || (p.name == 'wing' && pose.flap)){
       if (g == 'wing_open' && mp.wing_open){
@@ -3490,9 +3537,9 @@ function anim_frame(A,pose,painter){
       fr.masks = [J.mouth.concat(J.lower.map(r).reverse()).map(mp.head)];
       // the edge starts one sample past the hinge, which lies on the upper mask's boundary
       if (a < -0.01) fr.dyn.push(...map_cull([J.tomium_l.slice(1).map(r)],mp.head_c));
-    }else if (g == 'head' || g == 'crest'){
-      let fc = g == 'head' ? mp.head_c : mp.crest_c;
-      let fm = g == 'head' ? mp.head : mp.crest;
+    }else if (g == 'head' || g == 'hair'){
+      let fc = g == 'head' ? mp.head_c : mp.hair_c;
+      let fm = g == 'head' ? mp.head : mp.hair;
       let src = p.lines;
       if (p.name == 'eye'){
         let ov = eye_overlay(m,pose,src);
@@ -3522,8 +3569,10 @@ function render_world(A,pose){
   let fr = anim_frame(A,pose,false);
   let items = fr.map(p=>p.masks.map(mk=>mask_item(mk,p.group)));
   let out = [];
+  let overlays = [];
   for (let i = 0; i < fr.length; i++){
     let p = fr[i];
+    if (p.overlay){ overlays.push(p); continue; }
     let cross = [], all = [];
     for (let k = 0; k < p.cand.length; k++){
       let j = p.cand[k];
@@ -3532,6 +3581,12 @@ function render_world(A,pose){
     }
     out.push(...occ_items(cross).clip(p.lines));
     if (p.dyn.length) out.push(...occ_items(all).clip(p.dyn));
+  }
+  // face-draping locs: carve under their masks, then stroke on top (covers eye/cheek)
+  for (let i = 0; i < overlays.length; i++){
+    let p = overlays[i];
+    if (p.masks.length) out = occ_items(p.masks.map(mk=>mask_item(mk))).clip(out);
+    out.push(...p.lines);
   }
   return out;
 }
@@ -3557,14 +3612,21 @@ function render_ops(A,pose){
   let fr = anim_frame(A,pose,true);
   let ops = [];
   let F = ls=>ls.map(l=>l.map(fin));
+  let overlays = [];
   for (let i = fr.length-1; i >= 0; i--){
     let p = fr[i];
+    // face-draping locs paint last so they stay over eye/cheek
+    if (p.overlay){ overlays.push(p); continue; }
     if (p.feathers){
       for (let k = p.feathers.length-1; k >= 0; k--){
         ops.push({fill:F([p.feathers[k].poly])}, {stroke:F(p.feathers[k].lines)});
       }
       continue;
     }
+    ops.push({fill:F(p.masks)}, {stroke:F(p.lines.concat(p.dyn))});
+  }
+  for (let i = 0; i < overlays.length; i++){
+    let p = overlays[i];
     ops.push({fill:F(p.masks)}, {stroke:F(p.lines.concat(p.dyn))});
   }
   ops.push({stroke:A.caption});
@@ -3596,7 +3658,7 @@ let TEMPERAMENT = {
 
 // Movement channels that can be switched on or off; wing flicks, flaps and the
 // singing beak are opt-in.
-let ANIM_MOVES = {breath:true, head:true, blink:true, tail:true, crest:true, wing:false, flap:false, sing:false};
+let ANIM_MOVES = {breath:true, head:true, blink:true, tail:true, hair:true, wing:false, flap:false, sing:false};
 
 // "head,blink" = only those; "+wing,-tail" = defaults with changes; also "all", "none".
 function parse_moves(s){
@@ -3655,7 +3717,7 @@ function anim_params(arg,seed,intensity=0.7){
     tail_rate: num('trate')*tri(0.7,1,1.3),
     tail_amp: num('tamp')*intensity*tri(0.6,1,1.2)*D2R,
     tail_tau: tri(0.1,0.12,0.15),
-    crest: !!arg.crest,
+    hair: !!arg.hair,
     wing_rate: num('wflick'),
     wing_amp: 9*intensity*D2R,
     BL: arg.body_length,
@@ -3668,7 +3730,7 @@ function anim_params(arg,seed,intensity=0.7){
 
 function rest_pose(ap){
   // same field order as pose_at, so both share one object shape
-  return {breath:0, yaw:0, pitch:0, roll:0, crest:0, tail:0, spread:0, teeter:0, wing:0,
+  return {breath:0, yaw:0, pitch:0, roll:0, hair:0, tail:0, spread:0, teeter:0, wing:0,
     nict:0, lid:ap ? ap.lid_rest : 0, lid_upper:ap ? ap.lid_upper : false,
     flap:0, phi:0, ext:0, hop:0, tilt:0, gape:0};
 }
@@ -3795,30 +3857,30 @@ function make_timeline(ap,T,seed,moves=ANIM_MOVES){
     return s;
   };
 
-  // crest: damped spring driven by head pitch acceleration (follow-through);
+  // hair: damped spring driven by head pitch acceleration (follow-through);
   // simulated over two loops and the second one kept so it is periodic
-  let crest_s = null, dt = 1/480;
-  if (ap.crest){
+  let hair_s = null, dt = 1/480;
+  if (ap.hair){
     let n = Math.max(2,Math.round(T/dt));
     let pitch = new Float64Array(n);
     for (let i = 0; i < n; i++) pitch[i] = head_at(i*T/n)[1];
     let h = T/n;
     let w = 2*PI*4, z = 0.35, g = 0.5;
     let x = 0, v = 0;
-    crest_s = new Float64Array(n);
+    hair_s = new Float64Array(n);
     for (let loop = 0; loop < 2; loop++){
       for (let i = 0; i < n; i++){
         let acc = (pitch[(i+1)%n]-2*pitch[i]+pitch[(i-1+n)%n])/(h*h);
         v += (-w*w*x - 2*z*w*v - g*acc)*h;
         x += v*h;
-        if (loop == 1) crest_s[i] = clamp(x,-0.3,0.3);
+        if (loop == 1) hair_s[i] = clamp(x,-0.3,0.3);
       }
     }
   }
-  let crest_at = t=>{
-    if (!crest_s) return 0;
-    let n = crest_s.length, fi = t/T*n, i0 = Math.floor(fi)%n, f = fi-Math.floor(fi);
-    return lerp(crest_s[i0],crest_s[(i0+1)%n],f);
+  let hair_at = t=>{
+    if (!hair_s) return 0;
+    let n = hair_s.length, fi = t/T*n, i0 = Math.floor(fi)%n, f = fi-Math.floor(fi);
+    return lerp(hair_s[i0],hair_s[(i0+1)%n],f);
   };
 
   // wing flicks: the folded wing is briefly lifted at the tip and dropped back,
@@ -3899,7 +3961,7 @@ function make_timeline(ap,T,seed,moves=ANIM_MOVES){
     let fl = flap_at(t);
     return {
       breath: mv.breath ? ap.breath_amp*b : 0, yaw, pitch, roll,
-      crest: mv.head && mv.crest ? crest_at(t) : 0, tail, spread, teeter: mv.tail ? teeter_at(t) : 0,
+      hair: mv.head && mv.hair ? hair_at(t) : 0, tail, spread, teeter: mv.tail ? teeter_at(t) : 0,
       wing: fl.flap ? 0 : wing_at(t),
       nict, lid: ap.lid_rest + (1-ap.lid_rest)*lid, lid_upper,
       flap:fl.flap, phi:fl.phi, ext:fl.ext, hop:fl.hop, tilt:fl.tilt,

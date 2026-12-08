@@ -141,7 +141,7 @@ Fins and head attach to **index ranges** of these curves (`dorsal_start`,
    to look like soft fin rays.
 
 Returns `[outline_polygon, strokes]`. This is a general "fan of rays along a
-curve" generator — reused by birddraw for crests.
+curve" generator — reused by birddraw for hairstyles.
 
 `fin_b` builds spiny segmented fins; `finlet`/`fin_adipose` add small extras.
 
@@ -172,7 +172,7 @@ should index `polylines[i]`; birddraw fixes it).
 | `shade_shape`, `patternshade_shape`, `fill_shape`, `vein_shape` | belly shadow, plumage patterns, dark feather centres, bark | none |
 | `squama_mesh` | body contour feathers | longer, pointed-rounded feather; size gradient (small on face/breast, large on mantle/flanks); **neighbour-only occlusion** instead of a growing union (see §10) |
 | two-curve body | bird body | egg profile, front-heavy; then rotated by posture angle |
-| `fin_a` | crest | angle range tilted backward |
+| `fin_a` | hair | angle range tilted backward |
 | `barbel` | rictal bristles, toe tubes | tube width/taper |
 | `fish_eye_a/b` | eye | add eye-ring |
 | `binomen` | bird names | new syllable tables |
@@ -493,7 +493,7 @@ Global front-to-back order:
 
 1. forward toes
 2. beak
-3. head (with eye, crest, face patterns)
+3. head (with eye, hair, face patterns)
 4. wing (scapulars → … → primaries)
 5. body (outline, plumage, patterns, shading)
 6. near tarsus

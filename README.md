@@ -35,7 +35,7 @@ Any seed can be brought to life with subtle, anatomically grounded idle motion:
 - **head:** minimum-jerk saccades and tilts on a 2.5D ellipsoid head; owls make slow pans instead
 - **blinks:** nictitating-membrane blinks coupled to saccades; owls use the upper lid
 - **tail:** pumps and flicks; some waders teeter
-- **crest:** follows through after head movements
+- **hairstyle:** follows through after head movements
 - **wing flicks** (off by default): the folded wing lifts at the tip in quick bursts
 - **wing flaps** (off by default): the bird spreads its wings and beats them a few times, hops into the air, then lands and folds them
 - **singing** (off by default): the lower mandible opens just ahead of each note of the bird's call, wider for higher notes
@@ -45,7 +45,7 @@ Each movement can be switched on or off: use the "movements" checkboxes in `inde
 - changes to the defaults, such as `+wing,+flap,-tail`
 - `all` or `none`
 
-The movement names are `breath`, `head`, `blink`, `tail`, `crest`, `wing`, `flap` and `sing`.
+The movement names are `breath`, `head`, `blink`, `tail`, `hair`, `wing`, `flap` and `sing`.
 
 The loop is seamless, and every frame is still plain polylines, so it can be plotted. `main(seed)` is unaffected.
 
@@ -103,11 +103,11 @@ Sizes: a 6 s flipbook SVG at 12 fps is about 1.5–2.5 MB, and a GIF at 15 fps a
   - xorshift PRNG and Perlin noise
   - polygon clipping, used for hidden-line removal
   - hatching: `shade_shape`, `fill_shape`, `patternshade_shape`
-  - `fin_a` (reused for crests), `fish_eye_*` (bird eyes), `squama_mesh` (adapted into the contour-feather mesh)
+  - `fin_a` (reused for hairstyles), `fish_eye_*` (bird eyes), `squama_mesh` (adapted into the contour-feather mesh)
   - Hershey `put_text`
 - **Occluder:** parts are drawn front to back. Each new line is clipped by every already-placed mask whose bounding box overlaps it.
 - **Body:** an asymmetric spindle with noise. It is covered by a staggered mesh of contour feathers that grow larger toward the tail. Optional body patterns are streaks, scallops, spots, bars, or a dark back (cape).
-- **Head and beak:** a conic beak profile `g(x) = a x^2 + (1-a) x` with shear, decurvature and a hooked tip (after Campàs et al. 2010; Fritz et al. 2014), with an optional cere. Head shapes are round, flat, peaked, domed, sleek or blocky. Crests are a fan, spike, shaggy nape, forward plume, ear tufts or long nape plumes; both presence (~half of birds) and style (even odds) are sampled globally, independent of archetype. Face marks are a cap, eyestripe, supercilium, mask, bib, malar stripe, cheek patch, dark lores, crown stripe, collar and an owl-style facial disc. Eyes can have a full ring, broken eye-arcs or "spectacles". These head extras come from their own random stream (`HEAD_VARIETY`), so a bird that gets none of them draws exactly as before.
+- **Head and beak:** a conic beak profile `g(x) = a x^2 + (1-a) x` with shear, decurvature and a hooked tip (after Campàs et al. 2010; Fritz et al. 2014), with an optional cere. Head shapes are round, flat, peaked, domed, sleek or blocky. Hairstyles are a fan, spike, punk, 1feather, ear tufts, long nape plumes or gravity-hanging dreadlocks (which drape over the face); both presence (~half of birds) and style (even odds) are sampled globally, independent of archetype. Face marks are a cap, eyestripe, supercilium, mask, bib, malar stripe, cheek patch, dark lores, crown stripe, collar and an owl-style facial disc. Eyes can have a full ring, broken eye-arcs or "spectacles". These head extras come from their own random stream (`HEAD_VARIETY`), so a bird that gets none of them draws exactly as before.
 - **Feather primitive:** a quadratic-Bézier rachis with an asymmetric vane width profile. Tips can be round, pointed or square, with optional emargination. Barbs are slanted toward the tip (after Streit & Heidrich 2002; Franco & Walter 2002).
 - **Folded wing:** a roster of feather tracts: scapulars, lesser, median and greater coverts, alula, tertials, secondaries and primaries. The roster is laid out in a normalised wing frame, then warped into a tapering envelope. Primary projection is set by Kipp's distance (`kipp`). Wing styles are plain, wing bars, dark feather centres, dark flight feathers, or barred.
 - **Tail:** rectrices fanned from the top central feather outward. Shapes are square, rounded, graduated, forked, pointed or wedge.

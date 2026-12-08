@@ -285,7 +285,7 @@ are given as published and adapted in §4–§5.
   toward the threat (Fernández-Juricic 2012, review of the sensory basis
   of vigilance). birddraw already has head saccades (`sacc`), so the alert
   state is a change of parameters: a higher saccade rate, yaw aimed at
-  the cursor, body sleeked (smaller breath amplitude), crest raised.
+  the cursor, body sleeked (smaller breath amplitude), hair raised.
 
 ---
 
@@ -605,7 +605,7 @@ enough to see a sparrow in the lens.
   - head yaw aimed at the cursor, with the eye on the cursor side
   - saccade rate ×2
   - breath amplitude ×0.6 (sleeked)
-  - crest raised
+  - hair raised
   - tail flicks more often
 
   This is a parameter change on the existing channels. If the cursor

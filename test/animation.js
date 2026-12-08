@@ -78,7 +78,7 @@ for (let seed of seeds){
   // seamless loop: same drawing at 0 and T, pose continuous across the seam
   assert.strictEqual(JSON.stringify(an.frame(0)), JSON.stringify(an.frame(T)), `${seed}: frame(0) != frame(T)`);
   let pa = an.pose_at(T - 1e-3), pb = an.pose_at(1e-3);
-  for (let k of ['breath', 'yaw', 'pitch', 'roll', 'crest', 'tail', 'teeter']){
+  for (let k of ['breath', 'yaw', 'pitch', 'roll', 'hair', 'tail', 'teeter']){
     assert(Math.abs(pa[k] - pb[k]) < 0.02, `${seed}: pose.${k} jumps across the loop seam (${pa[k]} vs ${pb[k]})`);
   }
 

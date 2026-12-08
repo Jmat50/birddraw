@@ -169,7 +169,7 @@ let bw = rate => Math.max(300, (7.55 - 0.124*rate - 1.2*dev)*1000); // Hz
 
 - `archetype_mix`: blend the pitch multiplier and tempo the same way `anim_params` blends temperament, and pick the call template from the dominant parent.
 - `ap.mass`: already jittered ±20% on the `#anim` stream, so voice pitch and breathing rate stay consistent.
-- `crest`, `face_*`: no evidence links these to voice. Do not use them.
+- `hair`, `face_*`: no evidence links these to voice. Do not use them.
 
 ## 4. Archetype call templates
 
@@ -408,7 +408,7 @@ The voice reads only values that already exist after `generate_params()`. `anim_
 ### Code
 
 ```js
-let ANIM_MOVES = {breath:true, head:true, blink:true, tail:true, crest:true, wing:false, flap:false, sing:false};
+let ANIM_MOVES = {breath:true, head:true, blink:true, tail:true, hair:true, wing:false, flap:false, sing:false};
 let VOICE = {finch: {pitch:1, gap:9, k:3, gape:1}, owl: {pitch:0.55, gap:10, k:3, gape:0.25}, /* ... */};
 let VOX = {finch(F,r,t,V){ /* [{t, n:{dur, f:[...], ...}}] */ }, /* one template per archetype */};
 
