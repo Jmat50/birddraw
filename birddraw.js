@@ -1847,27 +1847,29 @@ function hairstyle_shape(style,hc,HR,hp,cl){
     let over = [], over_masks = [];
     let rear = [], rear_masks = [];
     let occ = new Occluder();
-    let eye_aim = [hc[0]-HR*0.55, hc[1]+HR*0.08];
-    let m = 14;
+    // aim past the eye toward the beak so face locs cross the cheek hard
+    let eye_aim = [hc[0]-HR*0.85, hc[1]+HR*0.22];
+    let m = 16;
     for (let i = 0; i < m; i++){
       let t = i/(m-1);
-      let u = Math.pow(t,0.68);
-      let face = u < 0.5;
-      let P0 = at(lerp(PI*1.08,PI*2.08,u), face ? 0.0 : 0.05);
+      // pack more roots into the front arc; most of them drape the face
+      let u = Math.pow(t,1.35);
+      let face = u < 0.72;
+      let P0 = at(lerp(PI*1.02,PI*2.08,u), face ? -0.02 : 0.05);
       let nx = P0[0]-hc[0], ny = P0[1]-hc[1], nl = Math.hypot(nx,ny)||1;
       nx /= nl; ny /= nl;
       let leave;
       if (face){
-        let ax = eye_aim[0]-P0[0]+(rand()-0.5)*HR*0.45;
-        let ay = eye_aim[1]-P0[1]+HR*(0.25+rand()*0.55);
+        let ax = eye_aim[0]-P0[0]+(rand()-0.5)*HR*0.28;
+        let ay = eye_aim[1]-P0[1]+HR*(0.4+rand()*0.7);
         leave = [ax, ay];
       }else{
         leave = [nx*0.35+0.5+rand()*0.25, 0.85+rand()*0.3];
       }
       let ll = Math.hypot(leave[0],leave[1])||1;
       leave = [leave[0]/ll, leave[1]/ll];
-      let len = cl*(face ? 1.45+rand()*0.45 : 1.65+rand()*0.5);
-      let stiff = face ? 0.22+rand()*0.15 : 0.32+rand()*0.2;
+      let len = cl*(face ? 1.55+rand()*0.5 : 1.65+rand()*0.5);
+      let stiff = face ? 0.16+rand()*0.12 : 0.32+rand()*0.2;
       let spine = hang_loc(P0, leave, len, stiff);
       let w0 = HR*(face ? 0.055+rand()*0.02 : 0.06+rand()*0.025);
       let {bundle, outline} = draw_lock(spine,w0);
@@ -2636,7 +2638,8 @@ let ARCHETYPES = {
 };
 
 // Hairstyle presence + style: global, independent of archetype.
-let HAIR_RATE = 0.5;
+// Always on — no bald birds; style pick is even across HAIRSTYLES.
+let HAIR_RATE = 1;
 let HAIRSTYLES = ['fan','plume','punk','1feather','2feather','nape','dreads'];
 
 // Head extras. Drawn from their own stream so the main sequence is untouched

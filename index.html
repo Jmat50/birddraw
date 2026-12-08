@@ -196,7 +196,8 @@ function build_live(){
     let s = tl.song;
     parts.push(`voice ${s.an} ${(s.F/1000).toFixed(1)} kHz, ${s.utts.length} utterance${s.utts.length > 1 ? 's' : ''}`);
   }
-  $('info').textContent = `alive: ${live.arg.archetype}, rig ${Math.round(performance.now()-t0)} ms; ` +
+  let hair = live.arg.hair ? live.arg.hairstyle : 'none';
+  $('info').textContent = `alive: ${live.arg.archetype}, ${hair}, rig ${Math.round(performance.now()-t0)} ms; ` +
     (parts.join(', ') || 'no movement');
 }
 
