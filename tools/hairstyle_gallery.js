@@ -4,7 +4,7 @@ const path = require('path');
 const zlib = require('zlib');
 const bd = require('../birddraw.js');
 
-const styles = ['fan', 'spike', 'punk', '1feather', 'tufts', 'nape', 'dreads'];
+const styles = ['fan', 'plume', 'punk', '1feather', '2feather', 'nape', 'dreads'];
 const out = path.join(__dirname, '..', 'samples', 'hairstyles');
 fs.mkdirSync(out, {recursive: true});
 
@@ -79,11 +79,11 @@ function flavoured(style){
   a.tarsus_ratio = 0.16;
   a.perch_ratio = 0.08;
   a.belly = 0.5;
-  if (style == 'tufts'){ a.face_disc = 1; a.eye_ratio = 0.24; }
+  if (style == '2feather'){ a.face_disc = 1; a.eye_ratio = 0.24; }
   if (style == 'punk'){ a.head_shape = 'blocky'; a.beak_len = 0.9; }
   if (style == 'nape'){ a.head_shape = 'sleek'; a.neck = 0.35; a.beak_len = 1.1; a.beak_depth = 0.35; }
   if (style == '1feather' || style == 'dreads') a.head_shape = 'domed';
-  if (style == 'spike' || style == 'fan'){ a.head_shape = 'peaked'; a.hair_len = 0.95; }
+  if (style == 'plume' || style == 'fan'){ a.head_shape = 'peaked'; a.hair_len = 0.95; }
   return a;
 }
 

@@ -1709,7 +1709,7 @@ function hairstyle_shape(style,hc,HR,hp,cl){
     return lerp2d(...hp[i],...hc,k);
   };
   let lines = [], masks = [];
-  if (style == 'spike'){
+  if (style == 'plume'){
     let P0 = at(PI*1.36,0.05), P1 = at(PI*1.86,0.05);
     let apex = at(PI*1.6);
     apex = [apex[0]+cl*0.9, apex[1]-cl*1.35];
@@ -1748,7 +1748,7 @@ function hairstyle_shape(style,hc,HR,hp,cl){
     let f = feather(P0,[P0[0]-cl*0.95,P0[1]-cl*1.9],cl*0.42,{tip:'round', bend:0.28, asym:0.5, n:14, barbs:0.25, dark:true, dark_len:0.9, dark_w:0.7});
     return {lines:f.lines, masks:[f.poly], poly:f.poly, base:P0};
   }
-  if (style == 'tufts'){
+  if (style == '2feather'){
     let mk = (a,dx,s)=>{
       let P0 = at(a,0.12);
       return feather(P0,[P0[0]+dx*cl,P0[1]-cl*1.8*s],cl*0.4*s,{tip:'pointed', bend:0.12, asym:0.5, n:12, barbs:0.35, rachis:false});
@@ -2637,7 +2637,7 @@ let ARCHETYPES = {
 
 // Hairstyle presence + style: global, independent of archetype.
 let HAIR_RATE = 0.5;
-let HAIRSTYLES = ['fan','spike','punk','1feather','tufts','nape','dreads'];
+let HAIRSTYLES = ['fan','plume','punk','1feather','2feather','nape','dreads'];
 
 // Head extras. Drawn from their own stream so the main sequence is untouched
 // and birds that get none of them keep their drawing.
